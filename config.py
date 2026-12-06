@@ -1,0 +1,7 @@
+"""Shared application settings."""
+
+CAMERA_INDEX = 0
+WINDOW_NAME = "AIRSTRINGS"
+CAMERA_WIDTH = 1280
+CAMERA_HEIGHT = 720
+CAMERA_FPS = 30
