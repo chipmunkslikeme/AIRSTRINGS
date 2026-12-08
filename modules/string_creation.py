@@ -17,6 +17,19 @@ MIN_STRING_CONFIDENCE = 0.35
 ENDPOINT_SMOOTHING_ALPHA = 0.72
 ENDPOINT_DEADBAND = 0.0015
 STRING_SELECTION_RADIUS = 18
+STRING_COLOR_PALETTE: tuple[tuple[int, int, int], ...] = (
+    (255, 170, 90),
+    (220, 95, 255),
+    (110, 245, 180),
+    (80, 190, 255),
+    (255, 125, 145),
+    (120, 230, 255),
+    (210, 150, 100),
+    (135, 255, 225),
+)
+GLOW_KERNEL_SIZE = 9
+GLOW_SIGMA = 2.0
+GLOW_BLEND_ALPHA = 0.22
 
 
 class InteractionState(str, Enum):
@@ -31,6 +44,7 @@ class StringSegment:
     start: Point
     end: Point
     string_id: int = 0
+    color: tuple[int, int, int] = STRING_COLOR_PALETTE[0]
 
 
 class StringManager:
@@ -172,18 +186,46 @@ class StringManager:
             y = min(max(round(point[1] * height), 0), height - 1)
             return x, y
 
-        for string in self.completed_strings:
-            selected = string.string_id == self.selected_string_id
+        strings = [
+            (string, False, string.string_id == self.selected_string_id)
+            for string in self.completed_strings
+        ] + [(string, True, False) for string in self.active_strings.values()]
+        if not strings:
+            return
+
+        glow_layer = np.zeros_like(frame)
+        for string, active, selected in strings:
+            glow_strength = 1.0 if active else 0.85 if selected else 0.48
+            self._draw_glow(
+                glow_layer,
+                string,
+                pixel,
+                self._scale_color(string.color, glow_strength),
+                active,
+            )
+
+        blurred_glow = cv2.GaussianBlur(
+            glow_layer,
+            (GLOW_KERNEL_SIZE, GLOW_KERNEL_SIZE),
+            GLOW_SIGMA,
+        )
+        cv2.addWeighted(
+            frame,
+            1.0,
+            blurred_glow,
+            GLOW_BLEND_ALPHA,
+            0,
+            dst=frame,
+        )
+
+        for string, active, selected in strings:
             self._draw_string(
                 frame,
                 string,
                 pixel,
-                (255, 255, 255) if selected else (255, 190, 40),
-                3 if selected else 2,
+                active,
+                selected,
             )
-
-        for string in self.active_strings.values():
-            self._draw_string(frame, string, pixel, (0, 255, 255), 3)
 
     def state_for(self, handedness: str) -> InteractionState:
         return self.interaction_states.get(
@@ -205,7 +247,9 @@ class StringManager:
         self.interaction_states[hand_id] = InteractionState.STRING_COMPLETED
 
     def _new_string(self, start: Point) -> StringSegment:
-        string = StringSegment(start, start, self._next_string_id)
+        string_id = self._next_string_id
+        color = STRING_COLOR_PALETTE[(string_id - 1) % len(STRING_COLOR_PALETTE)]
+        string = StringSegment(start, start, string_id, color)
         self._next_string_id += 1
         return string
 
@@ -245,11 +289,52 @@ class StringManager:
         frame: np.ndarray,
         string: StringSegment,
         pixel: Callable[[Point], tuple[int, int]],
-        color: tuple[int, int, int],
-        thickness: int,
+        active: bool,
+        selected: bool,
     ) -> None:
         start = pixel(string.start)
         end = pixel(string.end)
+        color = string.color if active else StringManager._scale_color(
+            string.color,
+            0.82,
+        )
+
+        if selected:
+            cv2.line(frame, start, end, (235, 245, 255), 3, cv2.LINE_AA)
+            cv2.line(frame, start, end, string.color, 1, cv2.LINE_AA)
+        else:
+            cv2.line(frame, start, end, color, 2, cv2.LINE_AA)
+
+        endpoint_radius = 3 if active else 2
+        cv2.circle(frame, start, endpoint_radius, color, -1, cv2.LINE_AA)
+        cv2.circle(frame, end, endpoint_radius, color, -1, cv2.LINE_AA)
+        if selected:
+            cv2.circle(frame, start, 5, (235, 245, 255), 1, cv2.LINE_AA)
+            cv2.circle(frame, end, 5, (235, 245, 255), 1, cv2.LINE_AA)
+
+    @staticmethod
+    def _draw_glow(
+        frame: np.ndarray,
+        string: StringSegment,
+        pixel: Callable[[Point], tuple[int, int]],
+        color: tuple[int, int, int],
+        active: bool,
+    ) -> None:
+        start = pixel(string.start)
+        end = pixel(string.end)
+        thickness = 6 if active else 5
+        endpoint_radius = 5 if active else 4
         cv2.line(frame, start, end, color, thickness, cv2.LINE_AA)
-        cv2.circle(frame, start, 5, color, -1, cv2.LINE_AA)
-        cv2.circle(frame, end, 5, color, -1, cv2.LINE_AA)
+        cv2.circle(frame, start, endpoint_radius, color, -1, cv2.LINE_AA)
+        cv2.circle(frame, end, endpoint_radius, color, -1, cv2.LINE_AA)
+
+    @staticmethod
+    def _scale_color(
+        color: tuple[int, int, int],
+        factor: float,
+    ) -> tuple[int, int, int]:
+        return (
+            min(round(color[0] * factor), 255),
+            min(round(color[1] * factor), 255),
+            min(round(color[2] * factor), 255),
+        )

@@ -8,6 +8,7 @@ import numpy as np
 from modules.hand_tracking import HandTrackingResult
 from modules.string_creation import (
     InteractionState,
+    STRING_COLOR_PALETTE,
     StringManager,
     StringSegment,
 )
@@ -37,6 +38,20 @@ def make_hand(
 class StringManagerTests(unittest.TestCase):
     def setUp(self):
         self.manager = StringManager()
+
+    def create_completed_string(
+        self,
+        handedness: str,
+        position: tuple[float, float],
+        now: float,
+    ) -> StringSegment:
+        hand = make_hand(handedness, True, position, position)
+        self.manager.update((hand,), now=now)
+        self.manager.update(
+            (make_hand(handedness, False, position, position),),
+            now=now + 0.01,
+        )
+        return self.manager.completed_strings[-1]
 
     def test_pinch_stretches_then_release_keeps_string(self):
         self.manager.update(
@@ -273,6 +288,39 @@ class StringManagerTests(unittest.TestCase):
 
         self.assertGreater(self.manager.active_strings["left"].string_id, first_id)
 
+    def test_string_colors_rotate_through_the_palette(self):
+        created = [
+            self.create_completed_string(
+                "Left",
+                (0.1 + index * 0.01, 0.2),
+                index * 0.1,
+            )
+            for index in range(len(STRING_COLOR_PALETTE) + 1)
+        ]
+
+        self.assertEqual(
+            [string.color for string in created],
+            [
+                STRING_COLOR_PALETTE[index % len(STRING_COLOR_PALETTE)]
+                for index in range(len(created))
+            ],
+        )
+        self.assertEqual(len(set(STRING_COLOR_PALETTE)), len(STRING_COLOR_PALETTE))
+        self.assertEqual(created[0].color, created[-1].color)
+
+    def test_deleting_a_string_does_not_change_other_assigned_colors(self):
+        first = self.create_completed_string("Left", (0.1, 0.1), 0.0)
+        second = self.create_completed_string("Left", (0.5, 0.5), 1.0)
+        second_color = second.color
+
+        self.assertEqual(self.manager.select_at(10, 10, 100, 100), first.string_id)
+        self.assertTrue(self.manager.delete_selected())
+        self.assertEqual(second.color, second_color)
+
+        third = self.create_completed_string("Left", (0.8, 0.8), 2.0)
+        self.assertEqual(second.color, STRING_COLOR_PALETTE[1])
+        self.assertEqual(third.color, STRING_COLOR_PALETTE[2])
+
     def test_clearing_during_a_pinch_does_not_restart_the_same_string(self):
         self.manager.update(
             (make_hand("Left", True, (0.1, 0.1), (0.1, 0.1)),),
@@ -297,21 +345,39 @@ class StringManagerTests(unittest.TestCase):
         )
         self.assertEqual(len(self.manager.active_strings), 1)
 
-    def test_draw_uses_distinct_styles_for_active_and_completed_strings(self):
-        completed = StringSegment((0.1, 0.1), (0.2, 0.2))
-        active = StringSegment((0.3, 0.3), (0.4, 0.4))
+    def test_draw_blends_one_glow_layer_and_brightens_active_strings(self):
+        color = (100, 100, 100)
+        completed = StringSegment((0.1, 0.1), (0.2, 0.2), 1, color)
+        active = StringSegment((0.3, 0.3), (0.4, 0.4), 2, color)
         self.manager.completed_strings.append(completed)
         self.manager.active_strings["left"] = active
+
+        with (
+            patch("modules.string_creation.cv2.line") as draw_line,
+            patch("modules.string_creation.cv2.GaussianBlur") as blur,
+            patch("modules.string_creation.cv2.addWeighted") as blend,
+        ):
+            self.manager.draw(np.zeros((100, 100, 3), dtype=np.uint8))
+
+        self.assertEqual(draw_line.call_count, 4)
+        self.assertEqual(draw_line.call_args_list[0].args[3], (48, 48, 48))
+        self.assertEqual(draw_line.call_args_list[1].args[3], color)
+        self.assertEqual(draw_line.call_args_list[2].args[3], (82, 82, 82))
+        self.assertEqual(draw_line.call_args_list[3].args[3], color)
+        self.assertEqual(blur.call_count, 1)
+        self.assertEqual(blend.call_count, 1)
+
+    def test_selected_string_keeps_its_color_with_a_bright_highlight(self):
+        selected = StringSegment((0.1, 0.1), (0.2, 0.2), 1, (255, 170, 90))
+        self.manager.completed_strings.append(selected)
+        self.manager.selected_string_id = selected.string_id
 
         with patch("modules.string_creation.cv2.line") as draw_line:
             self.manager.draw(np.zeros((100, 100, 3), dtype=np.uint8))
 
-        self.assertEqual(draw_line.call_count, 2)
-        completed_color = draw_line.call_args_list[0].args[3]
-        active_color = draw_line.call_args_list[1].args[3]
-        self.assertNotEqual(completed_color, active_color)
-        self.assertEqual(draw_line.call_args_list[0].args[4], 2)
-        self.assertEqual(draw_line.call_args_list[1].args[4], 3)
+        self.assertEqual(draw_line.call_count, 3)
+        self.assertEqual(draw_line.call_args_list[1].args[3], (235, 245, 255))
+        self.assertEqual(draw_line.call_args_list[2].args[3], selected.color)
 
 
 if __name__ == "__main__":

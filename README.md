@@ -13,6 +13,8 @@ with their hands.
 - Select a completed string and delete only that string.
 - Clear all strings with keyboard or mouse confirmation.
 - Preserve active strings briefly when hand tracking is temporarily lost.
+- See palette-colored strings with a subtle glow, luminous endpoints, and
+  distinct active and selected styling.
 - Run optional hand-landmark and performance diagnostics.
 
 ## Milestones
