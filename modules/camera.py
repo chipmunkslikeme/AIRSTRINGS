@@ -6,8 +6,17 @@ from config import CAMERA_FPS, CAMERA_HEIGHT, CAMERA_INDEX, CAMERA_WIDTH
 
 
 class Camera:
-    def __init__(self, camera_index: int = CAMERA_INDEX) -> None:
+    def __init__(
+        self,
+        camera_index: int = CAMERA_INDEX,
+        width: int = CAMERA_WIDTH,
+        height: int = CAMERA_HEIGHT,
+    ) -> None:
+        if width <= 0 or height <= 0:
+            raise ValueError("Camera width and height must be positive.")
         self.camera_index = camera_index
+        self.width = width
+        self.height = height
         self.capture: cv2.VideoCapture | None = None
 
     def open(self) -> bool:
@@ -16,8 +25,8 @@ class Camera:
             self.release()
             return False
 
-        self.capture.set(cv2.CAP_PROP_FRAME_WIDTH, CAMERA_WIDTH)
-        self.capture.set(cv2.CAP_PROP_FRAME_HEIGHT, CAMERA_HEIGHT)
+        self.capture.set(cv2.CAP_PROP_FRAME_WIDTH, self.width)
+        self.capture.set(cv2.CAP_PROP_FRAME_HEIGHT, self.height)
         self.capture.set(cv2.CAP_PROP_FPS, CAMERA_FPS)
         return True
 
