@@ -15,6 +15,11 @@ with their hands.
 - Preserve active strings briefly when hand tracking is temporarily lost.
 - See palette-colored strings with a subtle glow, luminous endpoints, and
   distinct active and selected styling.
+- See a string ID label only while that string is selected.
+- Switch between DRAW mode for creating strings and PLAY mode for plucking
+  completed strings with index-finger crossings.
+- Filter pluck detection with per-hand tracking, confidence-aware deadbands,
+  crossing latches, and duplicate-event cooldowns.
 - Run optional hand-landmark and performance diagnostics.
 
 ## Milestones
@@ -47,8 +52,9 @@ with their hands.
 - Clear-all control with confirmation
 - Grace period for short tracking interruptions
 
-At present, AIRSTRINGS does not implement audio playback, plucking detection,
-or visual effects. These features are planned for future milestones.
+Plucking events do not produce sound yet. Audio generation and additional
+string effects remain future work. Milestone 4's plucking behavior still needs
+physical webcam validation before it can be marked complete.
 
 ## Technology Stack
 
@@ -156,17 +162,26 @@ application settings.
 
 | Action | Control |
 |---|---|
-| Create a string | Pinch with a hand, then move |
-| Complete a string | Release the pinch |
+| Switch between DRAW and PLAY modes | `M` |
+| Create or stretch a string | In DRAW mode, pinch and move |
+| Complete a string | In DRAW mode, release the pinch |
+| Pluck a completed string | In PLAY mode, move an index fingertip across it |
 | Select a completed string | Left-click near or on the string |
 | Delete the selected string | `Delete` or `Backspace` |
 | Request clear-all | Press `C` or use the clear-all button |
 | Confirm clear-all | Press `C` or `Y`, or click the button again |
 | Cancel clear-all | Press `N` |
+| Show or hide diagnostics | `D` |
 | Quit | `Esc` or `Q` |
 
 A completed string remains visible until it is deleted or all strings are
-cleared.
+cleared. Its compact ID label appears only while selected. Selection, deletion,
+and clear-all remain available in either interaction mode.
+
+The normal view shows the strings and current mode. Press `D` to show or hide
+camera, tracking, and inference diagnostics without interrupting interaction.
+The `--debug` launch option remains available and starts with diagnostics and
+hand-landmark overlays enabled.
 
 ## Testing
 
@@ -177,8 +192,8 @@ Run the complete automated unittest suite from the repository root:
 ```
 
 The tests cover camera setup, live-loop integration, hand tracking, pinch
-states, string creation, selection and deletion, clear controls, and
-developer diagnostics.
+states, string creation, DRAW/PLAY behavior, pluck detection, selection and
+deletion, clear controls, and developer diagnostics.
 
 ## Project Structure
 
@@ -195,13 +210,17 @@ AIRSTRINGS/
 |   |-- __init__.py
 |   |-- camera.py                   Webcam capture and release
 |   |-- hand_tracking.py            MediaPipe tracking and pinch detection
+|-- interaction_mode.py         DRAW/PLAY interaction routing
+|-- pluck_detection.py          Index-finger string crossing detection
 |   |-- string_creation.py          String creation, retention and selection
 |   |-- clear_control.py            Clear-all confirmation controls
 |   `-- performance_diagnostics.py  Optional developer performance overlay
 `-- tests/
     |-- test_camera.py
     |-- test_hand_tracking.py
+    |-- test_interaction_mode.py
     |-- test_main.py
+    |-- test_pluck_detection.py
     |-- test_string_creation.py
     |-- test_clear_control.py
     `-- test_performance_diagnostics.py
@@ -209,8 +228,8 @@ AIRSTRINGS/
 
 ## Future Roadmap
 
-- **Milestone 4: Plucking detection** - Detect finger or hand gestures that
-  pluck completed strings.
+- **Milestone 4: Plucking detection** - Implemented; physical webcam validation
+  is pending before completion.
 - **Milestone 5: Sound generation** - Generate and control audio from string
   interactions.
 - **Milestone 6: Visual effects** - Add vibration, color and motion effects.

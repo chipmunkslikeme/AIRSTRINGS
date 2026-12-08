@@ -9,8 +9,14 @@ from config import CAMERA_HEIGHT, CAMERA_WIDTH, WINDOW_NAME
 from modules.camera import Camera
 from modules.clear_control import ClearAllController
 from modules.hand_tracking import HandTracker
+from modules.interaction_mode import InteractionMode, InteractionModeController
 from modules.performance_diagnostics import PerformanceDiagnostics
+from modules.pluck_detection import PluckDetector
 from modules.string_creation import StringManager
+
+
+MODE_TOGGLE_KEY = ord("m")
+DIAGNOSTICS_TOGGLE_KEY = ord("d")
 
 
 def main(
@@ -25,15 +31,18 @@ def main(
         print("Check that the camera is connected and not used by another application.")
         return 1
 
-    print("AIRSTRINGS - Milestone 3: string creation")
-    print("Press ESC or Q to quit.")
+    print("AIRSTRINGS - DRAW mode")
+    print("Press M to switch modes, D for diagnostics, ESC or Q to quit.")
     if debug:
         print("DEBUG MODE enabled.")
 
     hand_tracker: HandTracker | None = None
     string_manager = StringManager()
+    pluck_detector = PluckDetector()
+    interaction = InteractionModeController(string_manager, pluck_detector)
     diagnostics = PerformanceDiagnostics()
     clear_controller = ClearAllController(string_manager.clear_all)
+    diagnostics_visible = debug or diagnostics_enabled
 
     def handle_mouse(event: int, x: int, y: int, flags: int, parameter: object) -> None:
         if clear_controller.handle_mouse(event, x, y, flags, parameter):
@@ -66,11 +75,21 @@ def main(
                 )
                 printed_frame_settings = True
             tracking = hand_tracker.process(frame)
-            string_manager.update(tracking)
-            string_manager.draw(frame)
+            pluck_events = interaction.update(
+                tracking,
+                frame_width,
+                frame_height,
+            )
             if debug:
+                for event in pluck_events:
+                    print(
+                        f"PLUCK: {event.handedness} hand crossed "
+                        f"string {event.string_id}."
+                    )
+            string_manager.draw(frame)
+            if debug and diagnostics_visible:
                 hand_tracker.draw_debug(frame, tracking)
-            if debug or diagnostics_enabled:
+            if diagnostics_visible:
                 PerformanceDiagnostics.draw(
                     frame,
                     tracking,
@@ -80,43 +99,18 @@ def main(
                     hand_tracker.diagnostic_pinch_state,
                 )
 
-            cv2.putText(
-                frame,
-                "AIRSTRINGS",
-                (24, 42),
-                cv2.FONT_HERSHEY_SIMPLEX,
-                1.1,
-                (255, 255, 255),
-                2,
-                cv2.LINE_AA,
+            mode_color = (
+                (110, 245, 180)
+                if interaction.mode is InteractionMode.DRAW
+                else (255, 170, 90)
             )
             cv2.putText(
                 frame,
-                "PINCH + DRAG = CREATE STRING",
-                (24, 82),
+                f"{interaction.mode.value} MODE",
+                (24, 36),
                 cv2.FONT_HERSHEY_SIMPLEX,
-                0.55,
-                (180, 220, 255),
-                1,
-                cv2.LINE_AA,
-            )
-            cv2.putText(
-                frame,
-                "RELEASE PINCH TO KEEP STRING",
-                (24, 108),
-                cv2.FONT_HERSHEY_SIMPLEX,
-                0.55,
-                (180, 220, 255),
-                1,
-                cv2.LINE_AA,
-            )
-            cv2.putText(
-                frame,
-                "CLICK STRING TO SELECT | DELETE/BACKSPACE TO REMOVE",
-                (24, max(frame_height - 76, 145)),
-                cv2.FONT_HERSHEY_SIMPLEX,
-                0.48,
-                (180, 220, 255),
+                0.62,
+                mode_color,
                 1,
                 cv2.LINE_AA,
             )
@@ -129,6 +123,13 @@ def main(
                 break
             if raw_key != -1:
                 clear_controller.handle_key(key)
+            if key in (MODE_TOGGLE_KEY, MODE_TOGGLE_KEY - 32):
+                interaction.toggle()
+            elif key in (
+                DIAGNOSTICS_TOGGLE_KEY,
+                DIAGNOSTICS_TOGGLE_KEY - 32,
+            ):
+                diagnostics_visible = not diagnostics_visible
             if key in (8, 127) or raw_key == 301:
                 string_manager.delete_selected()
     except KeyboardInterrupt:

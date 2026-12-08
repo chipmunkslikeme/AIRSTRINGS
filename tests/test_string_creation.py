@@ -379,6 +379,53 @@ class StringManagerTests(unittest.TestCase):
         self.assertEqual(draw_line.call_args_list[1].args[3], (235, 245, 255))
         self.assertEqual(draw_line.call_args_list[2].args[3], selected.color)
 
+    def test_string_id_is_hidden_until_a_string_is_selected(self):
+        string = StringSegment((0.1, 0.2), (0.4, 0.2), 43)
+        self.manager.completed_strings.append(string)
+
+        with patch("modules.string_creation.cv2.putText") as draw_text:
+            self.manager.draw(np.zeros((100, 100, 3), dtype=np.uint8))
+
+        draw_text.assert_not_called()
+        self.manager.select_at(20, 20, 100, 100)
+        with patch("modules.string_creation.cv2.putText") as draw_text:
+            self.manager.draw(np.zeros((100, 100, 3), dtype=np.uint8))
+
+        self.assertEqual(draw_text.call_args.args[1], "#43")
+
+    def test_label_uses_stable_id_after_deleting_another_string(self):
+        first = StringSegment((0.1, 0.2), (0.3, 0.2), 42)
+        remaining = StringSegment((0.7, 0.8), (0.9, 0.8), 43)
+        self.manager.completed_strings.extend((first, remaining))
+        self.manager.select_at(20, 20, 100, 100)
+        self.assertTrue(self.manager.delete_selected())
+        self.manager.select_at(80, 80, 100, 100)
+
+        with patch("modules.string_creation.cv2.putText") as draw_text:
+            self.manager.draw(np.zeros((100, 100, 3), dtype=np.uint8))
+
+        self.assertEqual(draw_text.call_args.args[1], "#43")
+
+    def test_label_changes_with_selection_and_disappears_when_deselected(self):
+        first = StringSegment((0.1, 0.2), (0.3, 0.2), 8)
+        second = StringSegment((0.7, 0.8), (0.9, 0.8), 9)
+        self.manager.completed_strings.extend((first, second))
+
+        self.manager.select_at(20, 20, 100, 100)
+        with patch("modules.string_creation.cv2.putText") as draw_text:
+            self.manager.draw(np.zeros((100, 100, 3), dtype=np.uint8))
+        self.assertEqual(draw_text.call_args.args[1], "#8")
+
+        self.manager.select_at(80, 80, 100, 100)
+        with patch("modules.string_creation.cv2.putText") as draw_text:
+            self.manager.draw(np.zeros((100, 100, 3), dtype=np.uint8))
+        self.assertEqual(draw_text.call_args.args[1], "#9")
+
+        self.manager.select_at(50, 50, 100, 100)
+        with patch("modules.string_creation.cv2.putText") as draw_text:
+            self.manager.draw(np.zeros((100, 100, 3), dtype=np.uint8))
+        draw_text.assert_not_called()
+
 
 if __name__ == "__main__":
     unittest.main()

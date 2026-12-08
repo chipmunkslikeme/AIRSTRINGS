@@ -2,7 +2,7 @@
 
 import math
 import time
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Collection, Sequence
 from dataclasses import dataclass
 from enum import Enum
 
@@ -90,6 +90,8 @@ class StringManager:
         self,
         tracking_results: Sequence[HandTrackingResult],
         now: float | None = None,
+        *,
+        allow_creation: bool = True,
     ) -> None:
         current_time = time.monotonic() if now is None else now
         for hand_id, state in tuple(self.interaction_states.items()):
@@ -97,6 +99,19 @@ class StringManager:
                 self.interaction_states[hand_id] = InteractionState.IDLE
 
         self._finalize_expired_strings(current_time)
+
+        if not allow_creation:
+            for tracking in tracking_results:
+                hand_id = tracking.handedness.casefold()
+                if tracking.confidence < self.minimum_confidence:
+                    continue
+                self._last_seen[hand_id] = current_time
+                if tracking.is_pinching:
+                    self._blocked_hands.add(hand_id)
+                else:
+                    self._blocked_hands.discard(hand_id)
+                self.interaction_states[hand_id] = InteractionState.IDLE
+            return
 
         for tracking in tracking_results:
             hand_id = tracking.handedness.casefold()
@@ -132,6 +147,19 @@ class StringManager:
                 self._complete_string(hand_id)
             else:
                 self.interaction_states[hand_id] = InteractionState.IDLE
+
+    def cancel_active_strings(
+        self,
+        pinching_hand_ids: Collection[str] = (),
+    ) -> None:
+        """Discard unfinished strings and block held pinches until release."""
+        for hand_id in self.active_strings:
+            self._blocked_hands.add(hand_id)
+            self.interaction_states[hand_id] = InteractionState.IDLE
+        self._blocked_hands.update(
+            hand_id.casefold() for hand_id in pinching_hand_ids
+        )
+        self.active_strings.clear()
 
     def clear_all(self) -> None:
         self._blocked_hands.update(self.active_strings)
@@ -218,6 +246,7 @@ class StringManager:
             dst=frame,
         )
 
+        selected_string: StringSegment | None = None
         for string, active, selected in strings:
             self._draw_string(
                 frame,
@@ -226,6 +255,11 @@ class StringManager:
                 active,
                 selected,
             )
+            if selected:
+                selected_string = string
+
+        if selected_string is not None:
+            self._draw_selected_label(frame, selected_string, pixel)
 
     def state_for(self, handedness: str) -> InteractionState:
         return self.interaction_states.get(
@@ -327,6 +361,55 @@ class StringManager:
         cv2.line(frame, start, end, color, thickness, cv2.LINE_AA)
         cv2.circle(frame, start, endpoint_radius, color, -1, cv2.LINE_AA)
         cv2.circle(frame, end, endpoint_radius, color, -1, cv2.LINE_AA)
+
+    @staticmethod
+    def _draw_selected_label(
+        frame: np.ndarray,
+        string: StringSegment,
+        pixel: Callable[[Point], tuple[int, int]],
+    ) -> None:
+        start = pixel(string.start)
+        end = pixel(string.end)
+        dx = end[0] - start[0]
+        dy = end[1] - start[1]
+        length = math.hypot(dx, dy)
+        if length == 0:
+            offset_x, offset_y = 0, -12
+        else:
+            offset_x = round(-dy / length * 12)
+            offset_y = round(dx / length * 12)
+
+        label = f"#{string.string_id}"
+        font = cv2.FONT_HERSHEY_SIMPLEX
+        font_scale = 0.42
+        thickness = 1
+        padding = 3
+        text_size, baseline = cv2.getTextSize(label, font, font_scale, thickness)
+        box_width = text_size[0] + padding * 2
+        box_height = text_size[1] + baseline + padding * 2
+        height, width = frame.shape[:2]
+        left = min(max(start[0] + offset_x, 0), max(width - box_width, 0))
+        baseline_y = start[1] + offset_y
+        top = min(
+            max(baseline_y - text_size[1] - padding, 0),
+            max(height - box_height, 0),
+        )
+        bottom_right = (
+            min(left + box_width - 1, width - 1),
+            min(top + box_height - 1, height - 1),
+        )
+        cv2.rectangle(frame, (left, top), bottom_right, (18, 22, 32), -1)
+        cv2.rectangle(frame, (left, top), bottom_right, string.color, 1)
+        cv2.putText(
+            frame,
+            label,
+            (left + padding, top + padding + text_size[1]),
+            font,
+            font_scale,
+            (245, 248, 255),
+            thickness,
+            cv2.LINE_AA,
+        )
 
     @staticmethod
     def _scale_color(
