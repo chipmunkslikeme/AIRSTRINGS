@@ -1,155 +1,218 @@
 # AIRSTRINGS
 
-AIRSTRINGS is a camera-controlled virtual string instrument.
+AIRSTRINGS is a camera-controlled virtual instrument that uses a webcam and
+MediaPipe hand tracking to let users create and manipulate virtual strings
+with their hands.
 
-## Setup
+## Features
+
+- Create strings with confirmed pinch gestures.
+- Stretch active strings by moving the pinching hand.
+- Release a pinch to complete and retain a string.
+- Create independent strings with the left and right hands.
+- Select a completed string and delete only that string.
+- Clear all strings with keyboard or mouse confirmation.
+- Preserve active strings briefly when hand tracking is temporarily lost.
+- Run optional hand-landmark and performance diagnostics.
+
+## Milestones
+
+### Milestone 1 - COMPLETED
+
+- Live, mirrored webcam capture
+- Windows DirectShow camera integration
+- Camera startup error handling
+- Application window and cleanup behavior
+
+### Milestone 2 - COMPLETED
+
+- Real-time tracking of up to two hands
+- 21-point hand landmark detection
+- Independent left/right handedness
+- Normalized thumb-to-index pinch detection
+- Pinch start/release hysteresis
+- Landmark smoothing and temporary tracking-loss handling
+- Optional hand-landmark debug visualization
+
+### Milestone 3 - COMPLETED
+
+- Pinch-and-drag string creation
+- String stretching through hand movement
+- Pinch release to complete a string
+- Persistent completed strings
+- Independent active strings for both hands
+- Individual completed-string selection and deletion
+- Clear-all control with confirmation
+- Grace period for short tracking interruptions
+
+At present, AIRSTRINGS does not implement audio playback, plucking detection,
+or visual effects. These features are planned for future milestones.
+
+## Technology Stack
+
+- Python
+- OpenCV
+- MediaPipe Tasks Hand Landmarker
+- NumPy
+- DirectShow camera backend
+- Windows PowerShell
+- Python `unittest`
+
+The Hand Landmarker model is stored locally at `models/hand_landmarker.task`.
+
+## Installation
+
+### Prerequisites
+
+- Windows
+- Python 3.14 (verified current project environment)
+- A webcam
+- Git
+
+The package constraints in `requirements.txt` do not declare a separate Python
+language-version requirement. The project environment and automated tests were
+verified with Python 3.14.4.
+
+### 1. Clone the repository
+
+```powershell
+git clone https://github.com/chipmunkslikeme/AIRSTRINGS.git
+cd AIRSTRINGS
+```
+
+### 2. Create a virtual environment
 
 ```powershell
 py -3.14 -m venv .venv
-.\\.venv\\Scripts\\python.exe -m pip install --upgrade pip
-.\\.venv\\Scripts\\python.exe -m pip install -r requirements.txt
+.\.venv\Scripts\python.exe -m pip install --upgrade pip
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+```
+
+### 3. Download the hand-landmark model
+
+`models/hand_landmarker.task` is intentionally excluded from Git. Download it
+before starting the application:
+
+```powershell
 New-Item -ItemType Directory -Force models | Out-Null
 Invoke-WebRequest `
   -Uri "https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task" `
-  -OutFile "models\\hand_landmarker.task"
+  -OutFile "models\hand_landmarker.task"
 ```
 
-## Run
+## Running AIRSTRINGS
+
+### Normal mode
 
 ```powershell
-.\\.venv\\Scripts\\python.exe main.py
+.\.venv\Scripts\python.exe main.py
 ```
 
-Press `ESC` or `Q` to exit.
+### Debug mode
 
-Run with `--debug` to show the hand landmarks and diagnostics, or with
-`--diagnostics` to show only the diagnostics overlay:
+Debug mode adds hand landmarks and gesture information:
 
 ```powershell
 .\.venv\Scripts\python.exe main.py --debug
+```
+
+### Diagnostics mode
+
+Diagnostics mode adds the camera and MediaPipe performance overlay without
+drawing hand landmarks:
+
+```powershell
 .\.venv\Scripts\python.exe main.py --diagnostics
 ```
 
-Both overlays are off by default; run `.\.venv\Scripts\python.exe main.py` for
-normal mode.
+Both debug overlays are disabled in normal mode.
 
-The default requested webcam resolution is 1280x720. For smaller or more
-distant hands, try a camera-supported 1920x1080 input:
+### Camera resolution
+
+The default requested resolution is 1280x720. It can be configured from the
+command line:
 
 ```powershell
-.\.venv\Scripts\python.exe main.py --debug --camera-width 1920 --camera-height 1080
+.\.venv\Scripts\python.exe main.py --camera-width 640 --camera-height 480
 ```
 
-In debug mode, AIRSTRINGS prints the actual delivered frame dimensions and
-pinch thresholds. Cameras may ignore unsupported resolution requests; the
-reported dimensions are the ones actually processed. Higher resolution
-increases per-frame processing cost and may lower frame rate.
+Cameras may return a different resolution when an exact size is unsupported.
+In testing on the current Dell laptop, 640x480 performed best for camera
+capture FPS. This is specific to that device and should not be treated as a
+universal requirement.
 
-## Milestone 1
+For optional DirectShow hardware checks, run:
 
-The application retains the live mirrored webcam feed, startup error handling,
-window instructions, and camera cleanup behavior.
+```powershell
+.\.venv\Scripts\python.exe camera_benchmark.py
+```
 
-## Milestone 2
+The benchmark script is a developer diagnostic tool and does not change
+application settings.
 
-The mirrored webcam image is processed continuously for up to two hands, with
-all 21 landmarks and separate thumb/index pinch states tracked per hand. Pinch
-distance is measured from normalized 3D landmarks relative to palm width, with
-hysteresis; pinch start and release thresholds, confirmation frames, landmark
-smoothing, and tracking-loss grace are configurable through `HandTracker`
-(`pinch_start_threshold`, `pinch_release_threshold`, `confirmation_frames`,
-`smoothing_alpha`, and `tracking_loss_grace_ms`). The prior
-`pinch_threshold`/`release_threshold` arguments remain accepted. Tracking
-data is not drawn during normal operation; debug overlays show both hands
-only with `--debug`.
+## Controls
 
-## Milestone 3
+| Action | Control |
+|---|---|
+| Create a string | Pinch with a hand, then move |
+| Complete a string | Release the pinch |
+| Select a completed string | Left-click near or on the string |
+| Delete the selected string | `Delete` or `Backspace` |
+| Request clear-all | Press `C` or use the clear-all button |
+| Confirm clear-all | Press `C` or `Y`, or click the button again |
+| Cancel clear-all | Press `N` |
+| Quit | `Esc` or `Q` |
 
-Pinch and drag with either hand to stretch a string from the midpoint of the
-thumb and index fingertips. Release the pinch to keep the string on screen.
-Completed strings stay visible while new strings are created, and both hands
-can create strings independently. Active strings are highlighted differently
-from completed strings. Pinch distance is normalized by 3D palm width. The
-default start/release ratios are 0.42/0.72: a pinch must meet the start ratio
-for three frames, and release must meet the wider release ratio for three
-frames. Ratios in between preserve the current state. These values,
-confirmation counts, smoothing, tracking-loss grace, and MediaPipe detection,
-presence, tracking, and handedness-confidence thresholds can be tuned through
-`HandTracker` without changing dependencies.
+A completed string remains visible until it is deleted or all strings are
+cleared.
 
-Landmarks are smoothed at alpha 0.65; the string endpoint uses a responsive
-0.72 smoothing factor with a small normalized deadband. A hand is allowed a
-450 ms tracking gap before its active string is finalized; reacquisition with
-the same handedness resumes that string. Handedness score is used as a
-per-hand confidence proxy (default minimum 0.35), not as a landmark-quality
-score.
+## Testing
 
-Click a completed string to select it; **Delete** or **Backspace** removes only
-that string. The selected string is shown in white. **Clear All Strings**
-remains available with the existing confirmation step. Debug overlays are
-still optional. Audio and plucking are not part of this milestone.
-
-Use the **CLEAR ALL STRINGS** button or press `C` to request clearing. Confirm
-by clicking the button again, pressing `C` again, or pressing `Y`. Press `N`
-to cancel.
-
-## Distance and motion testing
-
-Run the app with `--debug` first, and note the actual delivered resolution and
-per-hand confidence. Test a close hand, normal sitting distance, and standing
-farther away; move each hand horizontally and vertically, then test both hands
-together. Hold a confirmed pinch while moving across the frame, vary fingertip
-spacing slightly, and briefly occlude then restore a hand within 450 ms. A
-supported 1080p input may provide more pixels for distant hands, but actual
-range depends on the webcam, focus, lighting, and frame rate.
-
-The MediaPipe Tasks `HandLandmarkerOptions` used by this project exposes
-detection/presence/tracking confidence settings but no model-complexity option;
-the bundled task model remains unchanged. Automated tests validate normalized
-ratios, hysteresis, smoothing, identity retention, and configurable resolution,
-but do not establish distant-camera performance. Run all tests with:
+Run the complete automated unittest suite from the repository root:
 
 ```powershell
 .\.venv\Scripts\python.exe -m unittest discover -s tests -v
 ```
 
-## Temporary performance diagnostics
+The tests cover camera setup, live-loop integration, hand tracking, pinch
+states, string creation, selection and deletion, clear controls, and
+developer diagnostics.
 
-The `--diagnostics` overlay reports the actual frame dimensions, timestamp-based
-camera capture and MediaPipe processing rates, and rolling average inference
-time over the most recent 60 MediaPipe calls. Per-hand rows show the normalized
-thumb/index pinch ratio and `IDLE`, `STARTING`, `HOLDING`, or `RELEASED` state.
-When no hand is detected, the ratio is shown as `N/A`; the retained pinch state
-can remain `HOLDING` during the tracking-loss grace interval. `--debug` also
-shows this overlay alongside the landmark drawing.
+## Project Structure
 
-### Progress Update — 7 December 2026
+```text
+AIRSTRINGS/
+|-- .gitignore                      Excludes the environment and model asset
+|-- main.py                         Application entry point
+|-- config.py                       Shared camera and window settings
+|-- camera_benchmark.py             DirectShow camera diagnostic utility
+|-- requirements.txt                Python dependencies
+|-- models/
+|   `-- hand_landmarker.task        Local MediaPipe model (download required)
+|-- modules/
+|   |-- __init__.py
+|   |-- camera.py                   Webcam capture and release
+|   |-- hand_tracking.py            MediaPipe tracking and pinch detection
+|   |-- string_creation.py          String creation, retention and selection
+|   |-- clear_control.py            Clear-all confirmation controls
+|   `-- performance_diagnostics.py  Optional developer performance overlay
+`-- tests/
+    |-- test_camera.py
+    |-- test_hand_tracking.py
+    |-- test_main.py
+    |-- test_string_creation.py
+    |-- test_clear_control.py
+    `-- test_performance_diagnostics.py
+```
 
-**Testing and Debugging**
+## Future Roadmap
 
-1. Tested AIRSTRINGS with one hand kept outside the camera frame while drawing with the other hand.
-2. Drawing worked smoothly when only one hand was visible.
-3. Observed occasional string breaks during two-hand tracking.
-4. Observed landmark instability, where the string sometimes shifts towards the centre between both hands.
-
-**Camera Diagnostics**
-
-- Camera: Dell built-in webcam
-- Resolution: 1280 × 720
-- Camera FPS: 9.9–10.1
-- MediaPipe FPS: 9.9–10.1
-- Average inference time: Approximately 50 ms
-
-**Current Observations**
-
-The low camera FPS could be contributing to broken strings during drawing. However, this has not yet been confirmed.
-
-**Next Steps — 8 December 2026**
-
-1. Create an independent camera performance testing script (`camera_test.py`).
-2. Measure actual webcam FPS without MediaPipe.
-3. Compare camera performance with AIRSTRINGS diagnostics.
-4. Investigate two-hand landmark instability.
-5. Improve string continuity without breaking existing functionality.
-
-**Current Status:** Two-hand tracking and pinch detection are functional. Camera performance and landmark stability require further investigation.
+- **Milestone 4: Plucking detection** - Detect finger or hand gestures that
+  pluck completed strings.
+- **Milestone 5: Sound generation** - Generate and control audio from string
+  interactions.
+- **Milestone 6: Visual effects** - Add vibration, color and motion effects.
+- **Milestone 7: Integration and optimization** - Improve end-to-end latency,
+  stability and hardware compatibility.
+- **Future: Windows executable packaging** - Package AIRSTRINGS as a
+  distributable Windows application.
