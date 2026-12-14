@@ -17,6 +17,7 @@ DEFAULT_MINIMUM_CONFIDENCE = 0.35
 DEFAULT_MINIMUM_STRING_LENGTH_PX = 2.0
 DEFAULT_LOW_CONFIDENCE_DEADBAND_BOOST_PX = 4.0
 DEFAULT_MAXIMUM_SAMPLE_GAP_SECONDS = 0.3
+MAX_PLUCK_SPEED_PX_PER_SECOND = 1200.0
 _INTERSECTION_EPSILON = 1e-9
 
 
@@ -27,6 +28,14 @@ class PluckEvent:
     handedness: str
     string_id: int
     position: Point
+    intensity: float = 0.0
+    occurred_at: float | None = None
+
+    def __post_init__(self) -> None:
+        if not math.isfinite(self.intensity) or not 0.0 <= self.intensity <= 1.0:
+            raise ValueError("intensity must be finite and between 0 and 1.")
+        if self.occurred_at is not None and not math.isfinite(self.occurred_at):
+            raise ValueError("occurred_at must be finite when provided.")
 
 
 @dataclass
@@ -41,6 +50,7 @@ class _StringCrossingState:
 @dataclass
 class _HandState:
     previous_position: Point | None = None
+    previous_confidence: float | None = None
     last_seen_time: float = 0.0
     strings: dict[int, _StringCrossingState] = field(default_factory=dict)
 
@@ -172,12 +182,13 @@ class PluckDetector:
                 self._reset_sampled_path(hand_state)
                 continue
 
+            sample_elapsed = current_time - hand_state.last_seen_time
             if (
                 hand_state.previous_position is not None
-                and current_time - hand_state.last_seen_time
-                > self.maximum_sample_gap_seconds
+                and sample_elapsed > self.maximum_sample_gap_seconds
             ):
                 self._reset_sampled_path(hand_state)
+                sample_elapsed = 0.0
             hand_state.last_seen_time = current_time
             position = (fingertip[0] * frame_width, fingertip[1] * frame_height)
             deadband_px = self._deadband_for_confidence(tracking.confidence)
@@ -189,6 +200,7 @@ class PluckDetector:
                     deadband_px,
                 )
                 hand_state.previous_position = position
+                hand_state.previous_confidence = tracking.confidence
                 continue
 
             previous_position = hand_state.previous_position
@@ -198,7 +210,9 @@ class PluckDetector:
                 or tracking.pinch_state == "RELEASED"
                 or hand_id in active_ids
             )
-            candidates: list[tuple[float, int, Point, _StringCrossingState, int]] = []
+            candidates: list[
+                tuple[float, int, Point, _StringCrossingState, int, float]
+            ] = []
 
             for string, start, end, length in string_geometries:
                 crossing_state = hand_state.strings.setdefault(
@@ -257,6 +271,17 @@ class PluckDetector:
                         )
                     if crossing is not None:
                         fraction, crossing_position = crossing
+                        crossing_speed = 0.0
+                        if sample_elapsed > 0.0:
+                            previous_distance = self._signed_distance(
+                                previous_position,
+                                start,
+                                end,
+                                length,
+                            )
+                            crossing_speed = (
+                                abs(distance - previous_distance) / sample_elapsed
+                            )
                         candidates.append(
                             (
                                 fraction,
@@ -264,6 +289,7 @@ class PluckDetector:
                                 crossing_position,
                                 crossing_state,
                                 side,
+                                crossing_speed,
                             )
                         )
 
@@ -271,22 +297,40 @@ class PluckDetector:
                 crossing_state.stable_side = side
 
             if candidates:
-                _, string_id, crossing_position, crossing_state, side = min(
+                (
+                    _,
+                    string_id,
+                    crossing_position,
+                    crossing_state,
+                    side,
+                    crossing_speed,
+                ) = min(
                     candidates,
                     key=lambda candidate: (candidate[0], candidate[1]),
                 )
                 crossing_state.latched = True
                 crossing_state.latched_side = side
                 crossing_state.last_event_time = current_time
+                previous_confidence = (
+                    hand_state.previous_confidence
+                    if hand_state.previous_confidence is not None
+                    else tracking.confidence
+                )
                 events.append(
                     PluckEvent(
                         handedness=tracking.handedness,
                         string_id=string_id,
                         position=crossing_position,
+                        intensity=self._normalized_intensity(
+                            crossing_speed,
+                            min(previous_confidence, tracking.confidence),
+                        ),
+                        occurred_at=current_time,
                     )
                 )
 
             hand_state.previous_position = position
+            hand_state.previous_confidence = tracking.confidence
 
         for hand_id, hand_state in tuple(self._hands.items()):
             if hand_id not in observed_hands:
@@ -359,6 +403,7 @@ class PluckDetector:
     @staticmethod
     def _reset_sampled_path(hand_state: _HandState) -> None:
         hand_state.previous_position = None
+        hand_state.previous_confidence = None
         for crossing_state in hand_state.strings.values():
             crossing_state.stable_position = None
             crossing_state.stable_side = 0
@@ -384,6 +429,14 @@ class PluckDetector:
             self.crossing_deadband_px
             + uncertainty * self.low_confidence_deadband_boost_px
         )
+
+    @staticmethod
+    def _normalized_intensity(speed: float, confidence: float) -> float:
+        if not math.isfinite(speed) or speed <= 0.0:
+            return 0.0
+        bounded_speed = min(speed, MAX_PLUCK_SPEED_PX_PER_SECOND)
+        bounded_confidence = min(max(confidence, 0.0), 1.0)
+        return (bounded_speed / MAX_PLUCK_SPEED_PX_PER_SECOND) * bounded_confidence
 
     @staticmethod
     def _signed_distance(

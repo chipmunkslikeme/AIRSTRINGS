@@ -15,9 +15,12 @@ with their hands.
 - Preserve active strings briefly when hand tracking is temporarily lost.
 - See palette-colored strings with a subtle glow, luminous endpoints, and
   distinct active and selected styling.
+- See each string's assigned musical note beside it; plucked strings briefly
+  highlight.
 - See a string ID label only while that string is selected.
 - Switch between DRAW mode for creating strings and PLAY mode for plucking
   completed strings with index-finger crossings.
+- Hear synthesized C Major string notes when plucking in PLAY mode.
 - Filter pluck detection with per-hand tracking, confidence-aware deadbands,
   crossing latches, and duplicate-event cooldowns.
 - Run optional hand-landmark and performance diagnostics.
@@ -52,9 +55,33 @@ with their hands.
 - Clear-all control with confirmation
 - Grace period for short tracking interruptions
 
-Plucking events do not produce sound yet. Audio generation and additional
-string effects remain future work. Milestone 4's plucking behavior still needs
-physical webcam validation before it can be marked complete.
+### Milestone 4 - IMPLEMENTED; webcam validation pending
+
+- Detect index-finger crossings of completed strings in PLAY mode.
+- Filter jitter and duplicate crossings with confidence-aware deadbands,
+  crossing latches, and per-string cooldowns.
+- Physical webcam validation is still required.
+
+### Milestone 5 - STAGE 1 IMPLEMENTED
+
+Milestone 5 Stage 1 provides synthesized string playback through the pygame-ce
+mixer. Newly created strings receive stable C Major notes, ascending from C4
+through C6. Additional strings repeat that 15-note sequence from C4. Each
+string displays its assigned note, and plucking briefly highlights that string
+and its label. Pluck position changes harmonic balance without changing the
+assigned pitch. Audio initialization errors are reported while camera
+tracking and string interaction remain available. Instrument selection and
+additional sound design are not part of this stage.
+
+### Milestone 6 - COMPLETED
+
+Pluck events carry a confidence-weighted, normalized intensity, and each
+string stores its latest pluck intensity and animation start time independently.
+The event timestamp is shared by the string highlight and animation state;
+audio remains queued on its asynchronous playback worker.
+The renderer uses that state for anchored, damped string vibration, travelling
+wave pulses, and intensity-scaled glow and colour responses. Effects are drawn
+on the existing shared glow layer and fade using elapsed time.
 
 ## Technology Stack
 
@@ -62,6 +89,7 @@ physical webcam validation before it can be marked complete.
 - OpenCV
 - MediaPipe Tasks Hand Landmarker
 - NumPy
+- pygame-ce mixer
 - DirectShow camera backend
 - Windows PowerShell
 - Python `unittest`
@@ -175,8 +203,9 @@ application settings.
 | Quit | `Esc` or `Q` |
 
 A completed string remains visible until it is deleted or all strings are
-cleared. Its compact ID label appears only while selected. Selection, deletion,
-and clear-all remain available in either interaction mode.
+cleared. Its note label remains beside it; its compact ID label appears only
+while selected. Selection, deletion, and clear-all remain available in either
+interaction mode.
 
 The normal view shows the strings and current mode. Press `D` to show or hide
 camera, tracking, and inference diagnostics without interrupting interaction.
@@ -192,8 +221,9 @@ Run the complete automated unittest suite from the repository root:
 ```
 
 The tests cover camera setup, live-loop integration, hand tracking, pinch
-states, string creation, DRAW/PLAY behavior, pluck detection, selection and
-deletion, clear controls, and developer diagnostics.
+states, string creation, DRAW/PLAY behavior, pluck detection, audio synthesis
+and controls, stable note assignment, selection and deletion, clear controls,
+and developer diagnostics.
 
 ## Project Structure
 
@@ -210,11 +240,13 @@ AIRSTRINGS/
 |   |-- __init__.py
 |   |-- camera.py                   Webcam capture and release
 |   |-- hand_tracking.py            MediaPipe tracking and pinch detection
-|-- interaction_mode.py         DRAW/PLAY interaction routing
-|-- pluck_detection.py          Index-finger string crossing detection
+|   |-- interaction_mode.py         DRAW/PLAY interaction routing
+|   |-- pluck_detection.py          Index-finger string crossing detection
 |   |-- string_creation.py          String creation, retention and selection
 |   |-- clear_control.py            Clear-all confirmation controls
-|   `-- performance_diagnostics.py  Optional developer performance overlay
+|   |-- performance_diagnostics.py  Optional developer performance overlay
+|   |-- audio_engine.py             Asynchronous synthesized audio playback
+|   `-- note_assignment.py          Stable C Major string-note mapping
 `-- tests/
     |-- test_camera.py
     |-- test_hand_tracking.py
@@ -222,6 +254,8 @@ AIRSTRINGS/
     |-- test_main.py
     |-- test_pluck_detection.py
     |-- test_string_creation.py
+    |-- test_audio_engine.py
+    |-- test_note_assignment.py
     |-- test_clear_control.py
     `-- test_performance_diagnostics.py
 ```
@@ -230,9 +264,11 @@ AIRSTRINGS/
 
 - **Milestone 4: Plucking detection** - Implemented; physical webcam validation
   is pending before completion.
-- **Milestone 5: Sound generation** - Generate and control audio from string
-  interactions.
-- **Milestone 6: Visual effects** - Add vibration, color and motion effects.
+- **Milestone 5: Sound generation** - Stage 1 integrated; instrument selection
+  and richer sound design remain.
+- **Milestone 6: Visual effects** - Complete: normalized pluck
+  intensity, per-string animation timing, vibration, travelling waves, and
+  dynamic glow and colour responses synchronized to pluck event timestamps.
 - **Milestone 7: Integration and optimization** - Improve end-to-end latency,
   stability and hardware compatibility.
 - **Future: Windows executable packaging** - Package AIRSTRINGS as a

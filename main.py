@@ -8,8 +8,10 @@ import cv2
 from config import CAMERA_HEIGHT, CAMERA_WIDTH, WINDOW_NAME
 from modules.camera import Camera
 from modules.clear_control import ClearAllController
+from modules.audio_engine import AudioEngine, normalized_position_along_string
 from modules.hand_tracking import HandTracker
 from modules.interaction_mode import InteractionMode, InteractionModeController
+from modules.note_assignment import note_for_string_id
 from modules.performance_diagnostics import PerformanceDiagnostics
 from modules.pluck_detection import PluckDetector
 from modules.string_creation import StringManager
@@ -36,6 +38,7 @@ def main(
     if debug:
         print("DEBUG MODE enabled.")
 
+    audio_engine = AudioEngine()
     hand_tracker: HandTracker | None = None
     string_manager = StringManager()
     pluck_detector = PluckDetector()
@@ -54,6 +57,11 @@ def main(
     printed_frame_settings = False
 
     try:
+        if not audio_engine.initialize():
+            print(
+                "WARNING: Audio is unavailable; continuing without sound. "
+                f"{audio_engine.error or 'No audio device could be initialized.'}"
+            )
         cv2.namedWindow(WINDOW_NAME)
         cv2.setMouseCallback(WINDOW_NAME, handle_mouse)
         hand_tracker = HandTracker()
@@ -80,12 +88,55 @@ def main(
                 frame_width,
                 frame_height,
             )
-            if debug:
-                for event in pluck_events:
+            for event in pluck_events:
+                event_time = event.occurred_at
+                if event_time is None:
+                    event_time = time.monotonic()
+                if debug:
                     print(
                         f"PLUCK: {event.handedness} hand crossed "
                         f"string {event.string_id}."
                     )
+                string = next(
+                    (
+                        candidate
+                        for candidate in string_manager.completed_strings
+                        if candidate.string_id == event.string_id
+                    ),
+                    None,
+                )
+                if string is None:
+                    print(
+                        f"WARNING: String {event.string_id} was not found; "
+                        "its pluck was not played."
+                    )
+                    continue
+                string_manager.highlight_pluck(event.string_id, now=event_time)
+                position = normalized_position_along_string(
+                    event.position,
+                    string.start,
+                    string.end,
+                    frame_width,
+                    frame_height,
+                )
+                if position is None:
+                    print(
+                        f"WARNING: String {event.string_id} has no playable "
+                        "length; its pluck was not played."
+                    )
+                    continue
+                string_manager.trigger_pluck_animation(
+                    event.string_id,
+                    event.intensity,
+                    now=event_time,
+                    position=position,
+                )
+                note = (
+                    string.midi_note
+                    if string.midi_note is not None
+                    else note_for_string_id(string.string_id)
+                )
+                audio_engine.play_note(note, position)
             string_manager.draw(frame)
             if debug and diagnostics_visible:
                 hand_tracker.draw_debug(frame, tracking)
@@ -137,6 +188,7 @@ def main(
     finally:
         if hand_tracker is not None:
             hand_tracker.close()
+        audio_engine.close()
         camera.release()
         cv2.destroyAllWindows()
 

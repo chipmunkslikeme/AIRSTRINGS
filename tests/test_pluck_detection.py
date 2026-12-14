@@ -3,7 +3,7 @@
 import unittest
 
 from modules.hand_tracking import HandTrackingResult
-from modules.pluck_detection import PluckDetector
+from modules.pluck_detection import PluckDetector, PluckEvent
 from modules.string_creation import StringSegment
 
 
@@ -78,6 +78,7 @@ class PluckDetectorTests(unittest.TestCase):
         self.assertEqual(downward[0].handedness, "Left")
         self.assertAlmostEqual(downward[0].position[0], 320)
         self.assertAlmostEqual(downward[0].position[1], 240)
+        self.assertEqual(downward[0].occurred_at, 0.05)
 
         self.update((make_hand((0.5, 0.65)),), (string,), now=0.1)
         upward = self.update(
@@ -87,6 +88,74 @@ class PluckDetectorTests(unittest.TestCase):
         )
         self.assertEqual(len(upward), 1)
         self.assertEqual(upward[0].string_id, string.string_id)
+
+    def test_pluck_event_intensity_is_finite_and_normalized(self):
+        for intensity in (float("nan"), float("inf"), -0.01, 1.01):
+            with self.subTest(intensity=intensity):
+                with self.assertRaises(ValueError):
+                    PluckEvent("Left", 1, (10.0, 20.0), intensity)
+
+        self.assertEqual(PluckEvent("Left", 1, (10.0, 20.0)).intensity, 0.0)
+        self.assertEqual(
+            PluckEvent("Left", 1, (10.0, 20.0), 1.0).intensity,
+            1.0,
+        )
+        with self.assertRaises(ValueError):
+            PluckEvent("Left", 1, (10.0, 20.0), occurred_at=float("nan"))
+
+    def test_faster_crossing_has_higher_normalized_intensity(self):
+        string = horizontal_string()
+
+        def cross_in(elapsed):
+            detector = PluckDetector()
+            detector.update(
+                (make_hand((0.5, 0.48)),),
+                (string,),
+                FRAME_WIDTH,
+                FRAME_HEIGHT,
+                now=0.0,
+            )
+            return detector.update(
+                (make_hand((0.5, 0.52)),),
+                (string,),
+                FRAME_WIDTH,
+                FRAME_HEIGHT,
+                now=elapsed,
+            )[0]
+
+        fast = cross_in(0.03)
+        slow = cross_in(0.2)
+
+        self.assertGreater(fast.intensity, slow.intensity)
+        self.assertGreaterEqual(slow.intensity, 0.0)
+        self.assertLessEqual(fast.intensity, 1.0)
+
+    def test_intensity_is_capped_and_weighted_by_tracking_confidence(self):
+        string = horizontal_string()
+
+        def cross_with_confidence(confidence):
+            detector = PluckDetector()
+            detector.update(
+                (make_hand((0.5, 0.1), confidence=confidence),),
+                (string,),
+                FRAME_WIDTH,
+                FRAME_HEIGHT,
+                now=0.0,
+            )
+            return detector.update(
+                (make_hand((0.5, 0.9), confidence=confidence),),
+                (string,),
+                FRAME_WIDTH,
+                FRAME_HEIGHT,
+                now=0.03,
+            )[0]
+
+        confident = cross_with_confidence(1.0)
+        uncertain = cross_with_confidence(0.4)
+
+        self.assertEqual(confident.intensity, 1.0)
+        self.assertLess(uncertain.intensity, confident.intensity)
+        self.assertGreaterEqual(uncertain.intensity, 0.0)
 
     def test_fast_crossings_are_detected_in_both_directions(self):
         string = horizontal_string()
