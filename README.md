@@ -4,6 +4,27 @@ AIRSTRINGS is a camera-controlled virtual instrument that uses a webcam and
 MediaPipe hand tracking to let users create and manipulate virtual strings
 with their hands.
 
+## Application Preview
+
+### Welcome Page
+![AIRSTRINGS Welcome Page](assets/screenshots/Welcome%20Page.jpeg)
+
+### Theme Collection
+
+AIRSTRINGS offers four visual themes, each with its own colour palette and visual identity.
+
+#### Theme 1
+![AIRSTRINGS Theme 1](assets/screenshots/Theme%20%231.jpeg)
+
+#### Theme 2
+![AIRSTRINGS Theme 2](assets/screenshots/Theme%20%232.jpeg)
+
+#### Theme 3
+![AIRSTRINGS Theme 3](assets/screenshots/Theme%20%233.jpeg)
+
+#### Theme 4
+![AIRSTRINGS Theme 4](assets/screenshots/Theme%20%234.jpeg)
+
 ## Features
 
 - Create strings with confirmed pinch gestures.
