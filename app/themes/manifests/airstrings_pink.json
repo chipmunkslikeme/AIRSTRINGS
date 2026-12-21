@@ -1,0 +1,63 @@
+{
+  "schema_version": 1,
+  "id": "airstrings-pink",
+  "name": "AIRSTRINGS Pink",
+  "description": "Primary brand identity: bold electric-pink backgrounds with deep obsidian black contrast and selective neon glow.",
+  "is_draft": true,
+  "tokens": {
+    "surfaces": {
+      "background": "#c81d69",
+      "background_gradient": "radial-gradient(120% 90% at 15% 10%, #ff4d9b 0%, #d41c6c 42%, #8e0f4b 82%, #3a0820 100%)",
+      "surface": "#120c11",
+      "surface_elevated": "#1d141b",
+      "surface_soft": "rgba(255, 224, 238, 0.14)",
+      "overlay": "rgba(12, 7, 11, 0.78)",
+      "border": "rgba(255, 194, 222, 0.28)",
+      "border_strong": "#120c11"
+    },
+    "accents": {
+      "primary": "#ff3b93",
+      "highlight": "#ffc0dc",
+      "ink_on_bg": "#0f0a0e",
+      "ink_on_accent": "#0d080c",
+      "glow": "rgba(255, 77, 155, 0.55)",
+      "neon_core": "#ffe6f2",
+      "neon_glow": "rgba(255, 45, 135, 0.88)",
+      "neon_halo": "rgba(255, 110, 178, 0.52)",
+      "danger": "#ff5d73",
+      "success": "#78f0b8",
+      "muted": "#c9a3b5"
+    },
+    "typography": {
+      "display_font": "'Syne', 'Segoe UI Variable Display', 'Segoe UI', system-ui, sans-serif",
+      "ui_font": "'Space Grotesk', 'Segoe UI Variable Text', 'Segoe UI', system-ui, sans-serif",
+      "mono_font": "ui-monospace, Consolas, monospace",
+      "text_primary": "#fff5fa",
+      "text_muted": "#dfc4d1",
+      "text_on_bg": "#fff7fb",
+      "text_on_bg_muted": "#ffe0ef"
+    },
+    "controls": {
+      "button_bg": "#120c11",
+      "button_hover_bg": "#241721",
+      "button_text": "#fff5fa",
+      "button_border": "rgba(255, 192, 220, 0.35)",
+      "button_primary_bg": "#0e090d",
+      "button_primary_hover_bg": "#1f151d",
+      "button_primary_text": "#ff8dc1",
+      "button_radius": "14px",
+      "nav_bg": "rgba(18, 12, 17, 0.88)"
+    },
+    "instrument": {
+      "palette_bgr": null,
+      "glow_strength": null,
+      "background_tint": null
+    },
+    "effects": {
+      "glow_intensity": 0.85,
+      "flicker_intensity": 0.7,
+      "atmosphere_opacity": 0.32,
+      "animation_speed": 1.0
+    }
+  }
+}

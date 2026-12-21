@@ -1,0 +1,89 @@
+/* Structural shell layout driven solely by theme custom properties. */
+
+:root {
+  --as-surfaces-background: #111111;
+  --as-surfaces-background-gradient: none;
+  --as-surfaces-surface: #1a1a1a;
+  --as-surfaces-surface-elevated: #222222;
+  --as-surfaces-surface-soft: rgba(255, 255, 255, 0.08);
+  --as-surfaces-overlay: rgba(0, 0, 0, 0.8);
+  --as-surfaces-border: rgba(255, 255, 255, 0.14);
+  --as-surfaces-border-strong: rgba(255, 255, 255, 0.3);
+  --as-accents-primary: #d0d0d0;
+  --as-accents-highlight: #ffffff;
+  --as-accents-glow: rgba(255, 255, 255, 0.18);
+  --as-accents-danger: #c75a5a;
+  --as-accents-success: #6ecf9e;
+  --as-accents-muted: #8a8a8a;
+  --as-typography-display-font: system-ui, -apple-system, "Segoe UI", sans-serif;
+  --as-typography-ui-font: system-ui, -apple-system, "Segoe UI", sans-serif;
+  --as-typography-mono-font: ui-monospace, Consolas, monospace;
+  --as-typography-text-primary: #f0f0f0;
+  --as-typography-text-muted: #a0a0a0;
+  --as-typography-text-on-bg: #f0f0f0;
+  --as-typography-text-on-bg-muted: #c8c8c8;
+  --as-controls-button-bg: #222222;
+  --as-controls-button-hover-bg: #2d2d2d;
+  --as-controls-button-text: #f0f0f0;
+  --as-controls-button-border: rgba(255, 255, 255, 0.2);
+  --as-controls-button-primary-bg: #f0f0f0;
+  --as-controls-button-primary-hover-bg: #ffffff;
+  --as-controls-button-primary-text: #111111;
+  --as-controls-button-radius: 10px;
+  --as-controls-nav-bg: rgba(20, 20, 20, 0.9);
+  --as-effects-atmosphere-opacity: 0.25;
+  --as-effects-animation-speed: 1;
+}
+
+body {
+  background-color: var(--as-surfaces-background);
+  color: var(--as-typography-text-primary);
+  font-family: var(--as-typography-ui-font);
+}
+
+.app-shell {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  background-color: var(--as-surfaces-background);
+  background-image: var(--as-surfaces-background-gradient);
+  transition: background-color 280ms ease;
+  overflow: hidden;
+}
+
+/* Subtle geometric atmosphere layer — pure CSS, zero blur cost */
+.app-shell::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: var(--as-effects-atmosphere-opacity);
+  background-image:
+    linear-gradient(to right, rgba(255, 255, 255, 0.08) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(255, 255, 255, 0.06) 1px, transparent 1px);
+  background-size: 72px 72px;
+  mask-image: radial-gradient(circle at 50% 45%, #000 0%, transparent 78%);
+}
+
+.screen-root {
+  position: relative;
+  z-index: 1;
+  flex: 1 1 auto;
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: clamp(20px, 4vw, 48px);
+  overflow-y: auto;
+}
+
+[data-low-power="true"] *,
+[data-low-power="true"] *::before,
+[data-low-power="true"] *::after {
+  animation-duration: 0.001ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.001ms !important;
+}

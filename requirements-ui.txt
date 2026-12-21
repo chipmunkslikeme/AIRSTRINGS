@@ -1,0 +1,2 @@
+# Optional desktop UI dependencies (separate from core backend requirements.txt)
+pywebview>=6.0,<7

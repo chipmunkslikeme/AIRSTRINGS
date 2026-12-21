@@ -1,0 +1,63 @@
+{
+  "schema_version": 1,
+  "id": "lime-punch",
+  "name": "Lime Punch",
+  "description": "Bold dominant lime with deep forest green contrast and crisp yellow-green highlights.",
+  "is_draft": false,
+  "tokens": {
+    "surfaces": {
+      "background": "#b8df48",
+      "background_gradient": "radial-gradient(120% 95% at 20% 10%, #dceb78 0%, #b8df48 48%, #98c229 84%, #6f9318 100%)",
+      "surface": "#153c2b",
+      "surface_elevated": "#1d4f39",
+      "surface_soft": "rgba(21, 60, 43, 0.14)",
+      "overlay": "rgba(13, 39, 28, 0.82)",
+      "border": "rgba(220, 235, 120, 0.34)",
+      "border_strong": "#153c2b"
+    },
+    "accents": {
+      "primary": "#b8df48",
+      "highlight": "#dceb78",
+      "ink_on_bg": "#153c2b",
+      "ink_on_accent": "#153c2b",
+      "glow": "rgba(184, 223, 72, 0.56)",
+      "neon_core": "#f2fac0",
+      "neon_glow": "rgba(184, 223, 72, 0.82)",
+      "neon_halo": "rgba(220, 235, 120, 0.5)",
+      "danger": "#dceb78",
+      "success": "#b8df48",
+      "muted": "#8fb59c"
+    },
+    "typography": {
+      "display_font": "'Syne', 'Segoe UI Variable Display', 'Segoe UI', system-ui, sans-serif",
+      "ui_font": "'Space Grotesk', 'Segoe UI Variable Text', 'Segoe UI', system-ui, sans-serif",
+      "mono_font": "ui-monospace, Consolas, monospace",
+      "text_primary": "#f0f7d4",
+      "text_muted": "#c2db89",
+      "text_on_bg": "#102e21",
+      "text_on_bg_muted": "#1d4f39"
+    },
+    "controls": {
+      "button_bg": "#1d4f39",
+      "button_hover_bg": "#256347",
+      "button_text": "#f0f7d4",
+      "button_border": "rgba(220, 235, 120, 0.42)",
+      "button_primary_bg": "#153c2b",
+      "button_primary_hover_bg": "#0f2b1f",
+      "button_primary_text": "#dceb78",
+      "button_radius": "14px",
+      "nav_bg": "rgba(21, 60, 43, 0.92)"
+    },
+    "instrument": {
+      "palette_bgr": null,
+      "glow_strength": null,
+      "background_tint": null
+    },
+    "effects": {
+      "glow_intensity": 0.8,
+      "flicker_intensity": 0.72,
+      "atmosphere_opacity": 0.24,
+      "animation_speed": 1.0
+    }
+  }
+}

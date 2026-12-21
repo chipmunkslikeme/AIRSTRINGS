@@ -1,0 +1,287 @@
+/* Broken Neon AIRSTRINGS sign & Main Menu layout (strictly token-driven). */
+
+.menu-stage {
+  width: 100%;
+  max-width: 1040px;
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  animation: as-rise-in 300ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.menu-topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.menu-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 14px;
+  border-radius: 999px;
+  background-color: var(--as-surfaces-surface);
+  border: 1px solid var(--as-surfaces-border);
+  color: var(--as-typography-text-primary);
+  font-family: var(--as-typography-mono-font);
+  font-size: 0.78rem;
+  letter-spacing: 0.08em;
+}
+
+.menu-chip__dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 999px;
+  background-color: var(--as-accents-primary);
+  box-shadow: 0 0 10px var(--as-accents-glow);
+}
+
+.menu-hero {
+  position: relative;
+  padding: clamp(32px, 6vw, 62px) clamp(24px, 4vw, 48px);
+  border-radius: 26px;
+  background-color: var(--as-surfaces-surface);
+  border: 1px solid var(--as-surfaces-border);
+  box-shadow:
+    0 28px 70px rgba(0, 0, 0, 0.42),
+    inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 18px;
+  overflow: hidden;
+  text-align: center;
+}
+
+/* Subtle horizontal light spill behind the broken neon tubes */
+.menu-hero::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(
+    ellipse 68% 52% at 50% 46%,
+    var(--as-accents-neon-glow, var(--as-accents-glow)) 0%,
+    transparent 70%
+  );
+  opacity: 0.24;
+}
+
+/* Very light architectural scanlines — zero filter blur cost */
+.menu-hero::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background-image: repeating-linear-gradient(
+    to bottom,
+    transparent 0px,
+    transparent 3px,
+    rgba(0, 0, 0, 0.16) 4px
+  );
+  opacity: 0.35;
+}
+
+.neon-sign {
+  position: relative;
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: nowrap;
+  gap: clamp(0.02em, 0.4vw, 0.09em);
+  font-family: var(--as-typography-display-font);
+  font-size: clamp(2.5rem, 8.2vw, 6.2rem);
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  line-height: 1;
+  user-select: none;
+}
+
+.neon-letter {
+  display: inline-block;
+  color: var(--as-accents-neon-core, #fff0f7);
+  text-shadow:
+    0 0 6px var(--as-accents-neon-core, #fff0f7),
+    0 0 18px var(--as-accents-neon-glow, var(--as-accents-glow)),
+    0 0 42px var(--as-accents-neon-halo, var(--as-accents-glow));
+  transition: opacity 70ms linear, text-shadow 90ms linear;
+  will-change: opacity;
+}
+
+.neon-letter--dim {
+  opacity: 0.42;
+  text-shadow:
+    0 0 3px var(--as-accents-neon-glow, var(--as-accents-glow)),
+    0 0 10px var(--as-accents-neon-halo, var(--as-accents-glow));
+}
+
+.neon-letter--dead {
+  opacity: 0.12;
+  color: var(--as-typography-text-muted);
+  text-shadow: none;
+}
+
+.neon-letter--surge {
+  opacity: 1;
+  text-shadow:
+    0 0 8px var(--as-accents-neon-core, #ffffff),
+    0 0 26px var(--as-accents-neon-glow, var(--as-accents-glow)),
+    0 0 58px var(--as-accents-neon-halo, var(--as-accents-glow));
+}
+
+.neon-letter--cracked {
+  transform: rotate(-1.6deg) translateY(2px);
+}
+
+[data-low-power="true"] .neon-letter {
+  opacity: 1 !important;
+  color: var(--as-accents-neon-core, #fff0f7);
+  text-shadow:
+    0 0 6px var(--as-accents-neon-core, #fff0f7),
+    0 0 18px var(--as-accents-neon-glow, var(--as-accents-glow));
+}
+
+.menu-tagline {
+  position: relative;
+  z-index: 1;
+  color: var(--as-typography-text-muted);
+  font-size: clamp(0.95rem, 1.8vw, 1.12rem);
+  letter-spacing: 0.04em;
+  max-width: 48ch;
+}
+
+.menu-grid {
+  display: grid;
+  grid-template-columns: 1.35fr 1fr;
+  gap: 16px;
+}
+
+.menu-card {
+  text-align: left;
+  padding: clamp(22px, 3vw, 28px);
+  border-radius: 20px;
+  background-color: var(--as-surfaces-surface);
+  border: 1px solid var(--as-surfaces-border);
+  color: var(--as-typography-text-primary);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 16px;
+  cursor: pointer;
+  box-shadow: 0 16px 38px rgba(0, 0, 0, 0.28);
+  transition: transform 150ms ease, border-color 160ms ease, box-shadow 180ms ease;
+}
+
+.menu-card:hover {
+  transform: translateY(-3px);
+  border-color: var(--as-accents-primary);
+  box-shadow: 0 22px 46px rgba(0, 0, 0, 0.36), 0 0 20px var(--as-accents-glow);
+}
+
+.menu-card:focus-visible {
+  outline: 2px solid var(--as-accents-highlight);
+  outline-offset: 3px;
+}
+
+.menu-card--primary {
+  grid-row: span 2;
+  background-color: var(--as-controls-button-primary-bg);
+  color: var(--as-controls-button-primary-text);
+  border-color: var(--as-surfaces-border-strong, var(--as-surfaces-border));
+}
+
+.menu-card--primary .menu-card__desc {
+  color: inherit;
+  opacity: 0.85;
+}
+
+.menu-card__kicker {
+  font-family: var(--as-typography-mono-font);
+  font-size: 0.72rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  opacity: 0.82;
+}
+
+.menu-card__title {
+  font-family: var(--as-typography-display-font);
+  font-size: clamp(1.35rem, 2.4vw, 1.85rem);
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+
+.menu-card--primary .menu-card__title {
+  font-size: clamp(1.85rem, 3.4vw, 2.6rem);
+  line-height: 1.04;
+}
+
+.menu-card__desc {
+  font-size: 0.92rem;
+  line-height: 1.48;
+  color: var(--as-typography-text-muted);
+}
+
+.menu-card__arrow {
+  font-family: var(--as-typography-mono-font);
+  font-size: 0.85rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  opacity: 0.9;
+}
+
+.menu-row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.arrangement-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.arrangement-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 16px 18px;
+  border-radius: 14px;
+  background-color: var(--as-surfaces-surface-elevated);
+  border: 1px solid var(--as-surfaces-border);
+  flex-wrap: wrap;
+}
+
+.arrangement-swatches {
+  display: flex;
+  gap: 4px;
+  margin-top: 6px;
+}
+
+.arrangement-swatch {
+  width: 14px;
+  height: 14px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.25);
+}
+
+@media (max-width: 780px) {
+  .menu-grid,
+  .menu-row {
+    grid-template-columns: 1fr;
+  }
+
+  .menu-card--primary {
+    grid-row: auto;
+  }
+
+  .neon-sign {
+    letter-spacing: 0.03em;
+  }
+}

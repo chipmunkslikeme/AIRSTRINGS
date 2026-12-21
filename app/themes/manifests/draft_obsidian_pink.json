@@ -1,0 +1,47 @@
+{
+  "schema_version": 1,
+  "id": "draft-obsidian-pink",
+  "name": "Obsidian & Pink (Draft)",
+  "description": "Placeholder token scaffold only. Final visual themes will be defined later.",
+  "is_draft": true,
+  "tokens": {
+    "surfaces": {
+      "background": "#0a0a0d",
+      "surface": "#14141a",
+      "surface_elevated": "#1c1c24",
+      "overlay": "rgba(10, 10, 13, 0.86)",
+      "border": "rgba(255, 255, 255, 0.08)"
+    },
+    "accents": {
+      "primary": "#ff2d87",
+      "highlight": "#ff6fae",
+      "danger": "#ff4d5a",
+      "muted": "#8a8a99"
+    },
+    "typography": {
+      "display_font": "system-ui, -apple-system, 'Segoe UI', sans-serif",
+      "ui_font": "system-ui, -apple-system, 'Segoe UI', sans-serif",
+      "mono_font": "ui-monospace, Consolas, monospace",
+      "text_primary": "#f4f4f6",
+      "text_muted": "#9a9aa8"
+    },
+    "controls": {
+      "button_bg": "#191922",
+      "button_hover_bg": "#23232f",
+      "button_border": "rgba(255, 45, 135, 0.45)",
+      "button_radius": "10px",
+      "nav_bg": "rgba(12, 12, 16, 0.92)"
+    },
+    "instrument": {
+      "palette_bgr": null,
+      "glow_strength": null,
+      "background_tint": null
+    },
+    "effects": {
+      "glow_intensity": 0.85,
+      "flicker_intensity": 0.7,
+      "atmosphere_opacity": 0.35,
+      "animation_speed": 1.0
+    }
+  }
+}

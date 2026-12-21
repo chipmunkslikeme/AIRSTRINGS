@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AIRSTRINGS</title>
+  <!-- Optional Google Fonts with instant local fallbacks for offline use -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Syne:wght@600;700;800&display=swap"
+    rel="stylesheet"
+  />
+  <link rel="stylesheet" href="./styles/reset.css" />
+  <link rel="stylesheet" href="./styles/shell.css" />
+  <link rel="stylesheet" href="./styles/components.css" />
+  <link rel="stylesheet" href="./styles/onboarding.css" />
+  <link rel="stylesheet" href="./styles/neon-logo.css" />
+</head>
+<body>
+  <div id="app" class="app-shell" data-active-route="welcome">
+    <main id="screen-root" class="screen-root" aria-live="polite"></main>
+  </div>
+
+  <script defer src="./js/bridge.js"></script>
+  <script defer src="./js/theme-engine.js"></script>
+  <script defer src="./js/components/modal.js"></script>
+  <script defer src="./js/components/broken-neon-logo.js"></script>
+  <script defer src="./js/screens/welcome.js"></script>
+  <script defer src="./js/screens/auth.js"></script>
+  <script defer src="./js/screens/theme-select.js"></script>
+  <script defer src="./js/screens/wip-notice.js"></script>
+  <script defer src="./js/screens/main-menu.js"></script>
+  <script defer src="./js/app.js"></script>
+</body>
+</html>
